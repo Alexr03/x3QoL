@@ -23,7 +23,8 @@ for each.
 - **Radio station keys.** `.` is the next station and `,` the previous one, in a vehicle, with no
   radio wheel.
 - **Nap until.** Skips the clock to morning, noon, evening or night, wherever you are, with a fade.
-  It moves the clock only: it is not the game's own rest.
+  It makes the calls the game's own time skip makes (fade, clock forward, stamina back) but does not
+  save. It is not a sleep in a bed: what that adds, if anything, is not known.
 - **First person.** F5 switches the game's own first-person view on and off, on foot and in a car.
 - **Go to the waypoint.** Takes you to the map's waypoint with a fade, on the ground, car and all.
 - **Weapons for both.** A gun one protagonist has had in hand is given to the other as well, and

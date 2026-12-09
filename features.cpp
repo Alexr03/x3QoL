@@ -55,6 +55,7 @@ inline Native n_set_waypoint_off{"MAP::SET_WAYPOINT_OFF", 0x044C4050, 0xFDF2CBC6
 inline Native n_skip_to_next_scripted_conversation_line{"AUDIO::SKIP_TO_NEXT_SCRIPTED_CONVERSATION_LINE", 0x04BF98B0, 0x859E14FF699C0194ULL};
 inline Native n_set_current_ped_weapon{"WEAPON::SET_CURRENT_PED_WEAPON", 0x04A8ECA0, 0xAB6883F352096D4DULL};
 inline Native n_remove_all_shocking_events_of_type{"EVENT::REMOVE_ALL_SHOCKING_EVENTS_OF_TYPE", 0x03C109F0, 0xAC7B6F4BEE778C22ULL};
+inline Native n_restore_ped_stamina{"PED::_RESTORE_PED_STAMINA", 0x04BD54C0, 0x76405DE098A97F2FULL};
 inline Native n_set_clock_date{"CLOCK::SET_CLOCK_DATE", 0x03CD68F0, 0xA9D6BE1DFD52CF6DULL};
 
 int number(Native& native)
@@ -353,8 +354,14 @@ void nap_middle()
     const int before = number(n_get_clock_hours) * 100 + number(n_get_clock_minutes);
     Call c;
     c.i32(kNapHours[g_nap_to & 3]).i32(0).i32(0).run(n_advance_clock_time_to);
-    log("nap: %02d:%02d -> %02d:%02d (day %d)", before / 100, before % 100, number(n_get_clock_hours), number(n_get_clock_minutes),
-        number(n_get_clock_day_of_month));
+    std::uint64_t me[2]; // the game's own time skip restores stamina after the clock (traced 2026-12-09)
+    bool rested = false;
+    if (player(me)) {
+        Call rest;
+        rested = rest.entity(me).f32(1.0f).run(n_restore_ped_stamina);
+    }
+    log("nap: %02d:%02d -> %02d:%02d (day %d), stamina %s", before / 100, before % 100, number(n_get_clock_hours),
+        number(n_get_clock_minutes), number(n_get_clock_day_of_month), rested ? "restored" : "not restored");
 }
 
 void nap_now(Feature& f)
