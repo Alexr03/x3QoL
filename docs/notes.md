@@ -239,3 +239,19 @@ component's `+0xA8`; the mode is read at `+0x98`. larp has a first person of its
 - Fast travel has the waypoint only. Load where you saved stays hidden.
 - 15 (skip the walk and talk) had a native lookup only, no agent: nothing general exists to switch.
 - Game starts used: 1 skeleton, 3 for vignette/nap/radio/fitness probe, 5 for everything else.
+
+## 15. Skip the walk and talk (research: not possible with what was found)
+
+Research only, by native lookup; nothing was built or run. The walking conversations are part of
+each mission's own script: there is no engine switch for "the walk", and the natives with SKIP in
+their name are for radio, render targets and one for speech,
+`AUDIO::SKIP_TO_NEXT_SCRIPTED_CONVERSATION_LINE(int)` (`0x859E14FF699C0194`, RVA `0x04BF98B0`, 1
+cell). That one could hurry the talk on a key, but the walk is paced by the script, which waits
+for the conversation and for the place, so the player would still walk. Doing it properly means
+reading each mission's script for its checkpoint and jumping there: a feature of its own, per
+mission. Next lead: with `native-trace`, see what a mission's start calls while the two walk
+(`IS_SCRIPTED_CONVERSATION_ONGOING`, RVA `0x04BF6970`, has 1321 call sites), then try the skip
+native on a key during one.
+
+In the status table, 8 and 14 are "No fault only": both ran in the game without a fault, 8 with
+nothing played that would show a found gun kept, 14 reading a zero position and so doing nothing.
