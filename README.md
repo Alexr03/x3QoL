@@ -24,9 +24,8 @@ for each.
   radio wheel.
 - **Nap until.** Skips the clock to morning, noon, evening or night, wherever you are, with a fade.
   It moves the clock only: it is not the game's own rest.
-- **First person.** F5 switches the game's own first-person view on and off. Seen in a car.
+- **First person.** F5 switches the game's own first-person view on and off, on foot and in a car.
 - **Go to the waypoint.** Takes you to the map's waypoint with a fade, on the ground, car and all.
-  The trip was seen; a real waypoint was not set in the test.
 - **Weapons for both.** A gun one protagonist has had in hand is given to the other as well, and
   again after a load, where there is room to carry it. The give was seen; a switch of protagonist
   was not. Guns only: no upgrades or attachments.

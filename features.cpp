@@ -50,6 +50,8 @@ inline Native n_get_weapontype_group{"WEAPON::GET_WEAPONTYPE_GROUP", 0x04A87C60,
 inline Native n_give_item_to_ped_async{"WEAPON::VI_GIVE_ITEM_TO_PED_ASYNC", 0x04A87F20, 0xF6B90B9A3B4F8493ULL};
 inline Native n_is_shocking_event_in_sphere{"EVENT::IS_SHOCKING_EVENT_IN_SPHERE", 0x03C0EF50, 0xF9F29CAB624B81E9ULL};
 inline Native n_is_any_speech_or_conversation_playing{"AUDIO::_IS_ANY_SPEECH_OR_CONVERSATION_PLAYING", 0x04BF5520, 0x0FE6A1905D353621ULL};
+inline Native n_set_new_waypoint_at_coord{"HUD::_SET_NEW_WAYPOINT_AT_COORD", 0x044C3730, 0x43D5F41AED047FF0ULL};
+inline Native n_set_waypoint_off{"MAP::SET_WAYPOINT_OFF", 0x044C4050, 0xFDF2CBC60573BE17ULL};
 inline Native n_set_clock_date{"CLOCK::SET_CLOCK_DATE", 0x03CD68F0, 0xA9D6BE1DFD52CF6DULL};
 
 int number(Native& native)
@@ -469,6 +471,45 @@ bool test_travel(Feature&, int call)
     g_travel_to = stage == 0 ? Point{home.x + 150.0f, home.y, home.z} : home;
     test_log("travel: going to %.1f %.1f %.1f: %s", g_travel_to.x, g_travel_to.y, g_travel_to.z,
              blackout(&travel_middle, &travel_busy) ? "started" : "not started");
+    ++stage;
+    at = now + 3000;
+    return false;
+}
+
+// Sets a real waypoint 120 m east, uses the menu row's own function to go to it, and comes back.
+bool test_waypoint(Feature& f, int call)
+{
+    static std::uint64_t at = 0;
+    static int stage = 0;
+    static Point home;
+    const std::uint64_t now = GetTickCount64();
+    if (call == 0) {
+        stage = 0;
+        if (!position(home))
+            return true;
+        Call set;
+        set.f32(home.x + 120.0f).f32(home.y).f32(home.z).i32(0).run(n_set_new_waypoint_at_coord);
+        at = now + 1500;
+        return false;
+    }
+    if (now < at || g_black != Black::Idle)
+        return false;
+    Point here;
+    position(here);
+    Call w;
+    const bool set = flag(n_is_waypoint_active) && w.run(n_get_waypoint_coords);
+    const Point p = w.vector();
+    test_log("waypoint: %s %.1f %.1f %.1f; the player at %.1f %.1f %.1f", set ? "at" : "not set", p.x, p.y, p.z, here.x, here.y, here.z);
+    if (stage == 0 && set)
+        travel_waypoint(f);
+    else if (stage == 1) {
+        Call off;
+        off.run(n_set_waypoint_off);
+        g_travel_to = home;
+        blackout(&travel_middle, &travel_busy);
+    }
+    if (stage == 2 || (stage == 0 && !set))
+        return true;
     ++stage;
     at = now + 3000;
     return false;
@@ -1425,6 +1466,7 @@ Feature g_features[] = {
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "tick", &test_tick},
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "hold", &test_hold},
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "guns", &test_guns},
+    {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "waypoint", &test_waypoint},
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "talk", &test_talk},
     {L"radio_keys", L"Radio station keys", Kind::Toggle, 1, 0, 1, 1, true, &radio, nullptr, nullptr, "radio", &test_radio},
     {L"fitness_slower", L"Fitness lasts longer", Kind::Value, 1, 1, 11, 1, true, &fitness, nullptr, &fitness_text, "fitness", &test_fitness},
