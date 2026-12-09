@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cwchar>
 #include <atomic>
 #include <intrin.h>
 #include <iterator>
@@ -266,7 +267,7 @@ void on_tick()
             Feature& f = g_features[i];
             if (f.kind == Kind::Action || !f.key)
                 continue;
-            int value = f.shown || setting(L"show_unfinished", 0) ? setting(f.key, f.otherwise) : 0;
+            int value = f.shown || setting(L"show_unfinished", 0) ? setting(f.key, f.otherwise) : f.kind == Kind::Toggle ? 0 : f.otherwise;
             if (f.kind == Kind::Toggle)
                 value = value != 0;
             else
@@ -275,8 +276,17 @@ void on_tick()
                 log("%ls = %d", f.key, value);
             f.value = value;
         }
-        for (int i = 0; i < g_hotkey_count; ++i)
-            g_hotkeys[i].vk = static_cast<unsigned>(setting(g_hotkeys[i].key, g_hotkeys[i].otherwise));
+        const bool all = setting(L"show_unfinished", 0) != 0;
+        for (int i = 0; i < g_hotkey_count; ++i) {
+            Hotkey& k = g_hotkeys[i];
+            bool live = false;
+            for (int j = 0; j < g_feature_count; ++j) {
+                const Feature& f = g_features[j];
+                if (f.key && std::wcscmp(f.key, k.feature) == 0)
+                    live = !f.dead && (f.shown || all) && (f.kind != Kind::Toggle || f.value);
+            }
+            k.vk = live ? static_cast<unsigned>(setting(k.key, k.otherwise)) : 0;
+        }
     }
     const std::uint64_t acts = g_acts.exchange(0);
     for (int i = 0; i < g_feature_count; ++i) {

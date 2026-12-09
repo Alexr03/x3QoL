@@ -58,6 +58,8 @@ void change(int by, bool enter)
             x3qol_act(g_rows[g_row]);
     } else if (f.kind == Kind::Toggle) {
         set(f.key, !get(f));
+    } else if (enter && f.act) { // a value with something to do: Enter does it
+        x3qol_act(g_rows[g_row]);
     } else {
         const int next = get(f) + by * f.step;
         set(f.key, next < f.least ? f.least : next > f.most ? f.most : next);

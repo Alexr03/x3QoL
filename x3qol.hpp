@@ -86,6 +86,7 @@ extern const int g_feature_count;
 struct Hotkey {
     const wchar_t* key;
     int otherwise;
+    const wchar_t* feature; // the key of the feature it belongs to: no key while that is off or hidden
     unsigned vk = 0;
     long pressed = 0; // presses not yet taken
 };

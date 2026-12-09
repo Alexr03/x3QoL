@@ -134,9 +134,9 @@ Updated after every feature. The last column is the proof: the log line, the pic
 | # | Feature | Status | Default | Proof or reason |
 | --- | --- | --- | --- | --- |
 | 0 | Skeleton | Seen working | | 2026-12-09: `ticks come from PLAYER::PLAYER_ID`, step `tick: player ... at -911.2 -1232.3 3.3` in `x3qol-test.log`; the menu opened with End (full-screen picture, `%TEMP%\x3qol\menu0.png`) |
-| 1 | No vignette | Not started | | |
+| 1 | No vignette | No fault only | off | 2026-12-09: the two jumps read back patched (`75 75` -> `eb eb`) and restored, and the game ran on, at speed too. The picture was not seen: no gun to aim, and forcing the game's aiming state showed nothing either way (notes) |
 | 2 | Radio keys | Not started | | |
-| 3 | Nap anywhere | Not started | | |
+| 3 | Nap anywhere | Seen working | a row to press | 2026-12-09, step `nap`: `16:58` day 7 -> `07:00` day 8, `the screen was black after 594 ms`, then faded in again. The clock only: the game's own rest is not called |
 | 4 | Fitness lasts longer | Not started | | |
 | 5 | Weapons for both | Not started | | |
 | 6 | Money in steps | Not started | | |
