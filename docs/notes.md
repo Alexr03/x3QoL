@@ -366,3 +366,9 @@ for them is on this PC, so the code was read from the running game with the scan
   `ADVANCE_CLOCK_TIME_TO`, which is what Nap does. The bed's sleep was not traced: no bed was
   found (the map marks none; the penthouse is large). The `drive` step now takes `at X Y Z`.
 - Do not travel to a guessed point high in a building: outside the floor it is a fall.
+- The penthouse, top floor (`z 184.4`), found by hopping with `drive`'s `at X Y Z` and reading the
+  flat map (about 18 map pixels a metre at 3440 wide, north up; the lift is at `-13.6 -947.3`):
+  a spa with a plunge pool at `5.9 -951.2` (the blue rectangle on the map), a changing room with
+  the `F CHANGE` wardrobe at `2.8 -950.6`, a bedroom at `5.7 -938.3` with its bathroom at
+  `8.1 -942.7`. The bed there (about `4.1 -939.6`) showed no prompt from its side or foot, so no
+  sleep was traced. `30 -957` is outside the floor. Other beds (upstairs) were not looked for.
