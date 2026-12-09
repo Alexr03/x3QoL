@@ -330,3 +330,23 @@ see is the two halves together, on a save the game moves the player away from.
 - **Fast travel to a marker on an object** lands on top of it (the ATM): the ground search takes
   the object's top.
 - The registration screen was not opened: where a vehicle is registered was not looked for.
+
+## Nap as the game's own rest: where it stands (2026-12-09)
+
+The user wants Nap to be the game's own rest, not the clock skip. No native does a rest; it is
+script. The script files on disk (`script.rpf`, `story000_script.rpf`) are encrypted and no tool
+for them is on this PC, so the code was read from the running game with the scanners in
+`%TEMP%\x3qol\fees` (`pushscan.py`, `enc.py`, `fn.py`, `lst.py`).
+
+- The literal `timelapse_sleep` (`0x7D62031E`, name from ScriptHook VI's script hash list) is
+  pushed once in loaded code. The function round it is a method of a script object (it reads its
+  state through `this`, fields near `+0x3c08`), and picks the sound set `timelapse_sleep` or
+  another (`0x22507A5A`) by a flag: so the game has one "timelapse" object that the rest uses, with
+  a sleeping and a non-sleeping kind. It was loaded in free roam, away from a safehouse.
+- `ADVANCE_CLOCK_TIME_TO` has 6 call sites loaded, `ADD_TO_CLOCK_TIME` 9, `_REQUEST_SCRIPT_SAVE` 1,
+  `_RESTORE_PED_STAMINA` 3.
+- Not found yet: the timelapse's entry (which method starts it, with what hours or target time),
+  its object, and which program it is in. Calling it needs a script function call from the mod,
+  which x3QoL does not have (x3Vice does, in `script_calls.rs`).
+- Next step, either: list the callers of that method and of the loaded `ADVANCE_CLOCK_TIME_TO`
+  sites, or run `native-trace` once while sleeping in a safehouse bed and read the order of calls.
