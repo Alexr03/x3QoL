@@ -264,3 +264,11 @@ town, no gun on the back, it found one, `0xf2`. Run it again near people with a 
 type that appears only then is the reaction. `X3QOL_TEST=talk` counts the ticks on which
 `_IS_ANY_SPEECH_OR_CONVERSATION_PLAYING(0)` is true over three seconds (0 of 81 in free roam).
 Both only read.
+
+## The last run (2026-12-09)
+
+The installed build ran all seventeen test steps in one start, in a car, with the shipped
+`x3qol.ini`: no fault. One difference from earlier runs: the money step was set in one of the two
+script programs, not both (the log names which); the other was not loaded or not as expected at
+that moment, which is the case the code leaves alone. The setting is applied again every five
+seconds, so a program loaded later is caught then.
