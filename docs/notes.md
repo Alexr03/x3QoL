@@ -306,3 +306,7 @@ rifle (`0xA13BCF8E`) were given, and `0x362C337E` and others may have been touch
 manual saves (`SARC0000` to `SARC0004`) were not written (last changed 2026-12-07). `Launch.ps1`
 copied the saves to `D:\larp-save-backups\7952987A-<date>-<time>` before every start; the first
 folder of 2026-12-09 there is the state before this work.
+
+`X3QOL_TEST=savedmove` gives the feature a stand-in place 150 m east, as if read during a load: the
+feature waited its three steady seconds and went there by itself (2026-12-09). What is left to
+see is the two halves together, on a save the game moves the player away from.

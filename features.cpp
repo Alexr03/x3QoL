@@ -697,6 +697,45 @@ bool test_saved(Feature&, int)
     return true;
 }
 
+// The feature's own move, with a stand-in for the save's place: 150 m east is handed to it as if
+// read during a load, the feature goes there by itself, and the test comes back.
+bool test_saved_move(Feature& f, int call)
+{
+    static std::uint64_t began = 0;
+    static Point home;
+    static int stage = 0;
+    const std::uint64_t now = GetTickCount64();
+    if (call == 0) {
+        if (!position(home))
+            return true;
+        began = now;
+        stage = 0;
+        g_saved = {home.x + 150.0f, home.y, home.z};
+        g_saved_used = false;
+    }
+    load_where_saved(f, 1);
+    Point here;
+    if (g_black != Black::Idle || !position(here))
+        return false;
+    if (stage == 0 && g_saved_used && now - began > 4000) {
+        test_log("saved move: place %.1f %.1f %.1f handed over; the feature took the player from %.1f to %.1f %.1f %.1f", g_saved.x, g_saved.y, g_saved.z,
+                 home.x, here.x, here.y, here.z);
+        g_travel_to = home;
+        blackout(&travel_middle, &travel_busy);
+        stage = 1;
+        began = now;
+    } else if (stage == 0 && now - began > 40000) {
+        test_log("saved move: the feature did not move the player in 40 s");
+        return true;
+    } else if (stage == 1 && now - began > 3000) {
+        test_log("saved move: back at %.1f %.1f %.1f", here.x, here.y, here.z);
+        g_saved = {};
+        load_where_saved(f, f.value);
+        return true;
+    }
+    return false;
+}
+
 // --- weapons for both ---
 //
 // Giving an item is the game's asynchronous native, called the way Kerosene calls it (MIT,
@@ -1608,6 +1647,7 @@ Feature g_features[] = {
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "tick", &test_tick},
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "hold", &test_hold},
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "guns", &test_guns},
+    {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "savedmove", &test_saved_move},
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "slung", &test_slung},
     {L"skip_talk", L"Skip the talk key", Kind::Toggle, 0, 0, 1, 1, false, &skip_talk, nullptr, nullptr, "skip", &test_skip},
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "waypoint", &test_waypoint},
