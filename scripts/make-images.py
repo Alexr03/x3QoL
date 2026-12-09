@@ -55,5 +55,16 @@ menu.save(menu_png)
 
 brand = [sys.executable, sys.argv[1]]
 subprocess.check_call(brand + ['title', 'x3QoL', TAGLINE, os.path.join(docs, 'x3qol-title.png')])
-subprocess.check_call(brand + ['cover', 'x3QoL', TAGLINE, os.path.join(docs, 'x3qol-cover.png'), '--image', menu_png, '--pad'])
+# The cover: the menu as a panel on the black, clear of the slanted edge (its blue left edge
+# stretched into a wedge when the cover command padded it).
+import tempfile
+card = Image.new('RGB', (1700, 1440), BACK)
+k = min(1180 / menu.width, 1240 / menu.height)
+small = menu.resize((round(menu.width * k), round(menu.height * k)), Image.LANCZOS)
+x, y = 400 + (1240 - small.width) // 2, (1440 - small.height) // 2
+ImageDraw.Draw(card).rectangle([x - 4, y - 4, x + small.width + 3, y + small.height + 3], fill=ACCENT)
+card.paste(small, (x, y))
+card_png = os.path.join(tempfile.gettempdir(), 'x3qol-cover-card.png')
+card.save(card_png)
+subprocess.check_call(brand + ['cover', 'x3QoL', TAGLINE, os.path.join(docs, 'x3qol-cover.png'), '--image', card_png])
 print('wrote', docs)
