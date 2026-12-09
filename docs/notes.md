@@ -90,3 +90,143 @@ it, so the screen cannot stay black for good.
 **Seen, 2026-12-09** (`x3qol-test.log`, step `nap`): `clock before: day 7, 16:58` -> `nap: the
 screen was black after 594 ms` -> `clock black: day 8, 07:00; screen faded out 1` -> `clock after:
 day 8, 07:00; faded out 0, in 1`.
+
+## 4. Fitness lasts longer
+
+The decay is in a compiled game script, not in native code. Its numbers are data: the global at RVA
+`0x9E24FD8` points at a `0x38`-byte settings object loaded from the game's data (ten u32 at `+0`,
+seen `72 72 72 72 24 12 72 72 24 0`; a table of characters at `+0x28` capacity, `+0x30` groups).
+The table is groups of `0x710` bytes: 16 control bytes (a slot is used when its byte is below
+`0x80`), then 16 entries of `0x70` bytes. An entry is one protagonist (`+0` hash: Jason
+`0x072B3FF4`, Lucia `0xD058819F`) with four arrays of 24-byte level items (count, pointer):
+category 0 Cardio at `+0x0C/+0x10`, category 1 Strength at `+0x2C/+0x30`, 2 at `+0x1C/+0x20`, 3 at
+`+0x3C/+0x40`. A level item is `{u64 name hash, u32 points threshold, u32 window hours at +0x0C,
+u32, u32 flag}`. Seen: Cardio hours 120 120 96 96, Strength 72 72 72 48 (Lucia has a fifth, 48).
+
+An agent decoded the script in the running game (its code calls native `0xA55825FFCF7E16EF`, RVA
+`0x4500D40`, which returns the settings pointer; nothing is cached). The script keeps timers as
+`{deadline in clock seconds, kind}` and arms them with `CLOCK::_ADD_TO_SECONDS_SINCE_BASE_YEAR`
+(RVA `0x3CCD720`), hours taken from: the level item's `+0x0C` for Strength (timer kind 1); the
+settings' `+0x0C` at some sites and the level item's `+0x0C` at another for Cardio (kind 0). The
+settings' `+0x14` (12) is another timer, not touched. Fallbacks in the bytecode (72/48 and
+120/96/72) are used only when an item is missing.
+
+x3QoL multiplies exactly those hours (the settings' `+0x0C` and every Cardio and Strength level
+item of both characters), once a second, remembers the game's own values and writes them back at
+1x. "Never" is 20,000 hours: the hours are added to 32-bit seconds. Limits: a window that is
+already running keeps its end (deadlines are absolute), and what the script does when a window
+ends, and with which hours it arms the next, was not decoded.
+
+## 12. No forced braking (research)
+
+Not pinned down from the executable. The candidate is the "bring vehicle to halt" system: three
+natives, `VEHICLE::BRING_VEHICLE_TO_HALT` (`0x61CD95DFD9F4170F`, RVA `0x4A7F340`),
+`_BRING_VEHICLE_TO_HALT_MS` (`0xCC88631CFFBC6758`, `0x4A7F2D0`) and `_BRING_VEHICLE_TO_HALT_FOR_PED`
+(`0x12F6388599A76A09`, `0x4A7F240`), all ending in one setter (`0x3D55610`) that hangs a halt
+object on the vehicle (`+0x4F` active, `+0x50` stop asked); its update writes throttle 0 and the
+brake into the vehicle's inputs. `STOP_BRINGING_VEHICLE_TO_HALT` (`0x0225E7D183F9CCF4`, RVA
+`0x4A958C0`) ends it, `IS_VEHICLE_BEING_BROUGHT_TO_HALT` (`0xFC25F193BFBAD843`, RVA `0x4A89E60`)
+reads it. Scripts also use these to stop the car at mission destinations. Thirty-four functions
+write the brake input (key `0x0E83633C` through `0x5299A50`); only the halt ones were read.
+
+## 13. Guns on your back (research: not found)
+
+The code that makes people react to a long gun on the back was not found by reading the executable
+(about 40 minutes, nothing run). Names are hashed and crimes are data: an object with a joaat name
+at `+0xC0` going through generic code, and no "carrying a weapon" crime is built from a constant.
+What was established, for the next try:
+
+- `LAW::SUPPRESS_CRIME_THIS_FRAME` (`0x2A828C7687AE881B`, RVA `0x03E926E0`; ped, crime hash, p2 < 9,
+  p3 <= p2) adds to the ped's tracker at law component `+0xF70`; "is this crime suppressed" is
+  `0x30180A0(tracker, hash)` and `0x14A70B0(tracker, crime)`.
+- Shocking events have small integer types (`0x51`..`0x1C4`, `0x1F8`..), read with
+  `EVENT::IS_SHOCKING_EVENT_IN_SPHERE` (`0xF9F29CAB624B81E9`, RVA `0x03C0EF50`) and removed with
+  `REMOVE_ALL_SHOCKING_EVENTS_OF_TYPE` (`0xAC7B6F4BEE778C22`, RVA `0x03C109F0`).
+- The sling points are `human_sling_back_right` `0x6378D9B9` and `human_sling_back` `0x3A38606A`;
+  `0x108BDE0(hash)` tests for a back point, `0x255E6C0` for a slot in use on one.
+- Everything that would switch it off for certain is too broad (peds ignore the player, no
+  witnesses, no shocking events at all).
+
+Next lead: stand near people with and without a slung long gun and compare (a) the hashes passing
+through the two "is suppressed" functions, (b) which shocking event types are in a 30 m sphere.
+The one seen only with the gun is the thing to suppress each tick.
+
+## 14. Load where you saved (research)
+
+The save holds the position. At save time `0x2882100` writes a `0xB0` record (position at `+0x10`,
+probably heading at `+0x24`) kept on the player's info at `+0x2E40`; after a load `0x28822C0`
+applies it (so the engine itself first puts the player where they saved; a script then moves them
+to the fixed place: inferred). Natives, read in the bytes:
+`PLAYER::_SAVE_GET_PLAYER_RESPAWN_COORDS` (`0x96B4308CDB2AFE46`, RVA `0x4461C00`) returns the
+record's position, zero with no record; `SCRIPT::_SAVEGAME_IS_LOAD_PENDING` (`0x91C7DC428878E14F`,
+RVA `0x4461D70`); `SCRIPT::_SAVEGAME_IS_RESTORE_PENDING(int*, int*)` (`0x32F9620FEFF5CD24`, RVA
+`0x4461DC0`); `MISC::_IS_SAVE_IN_PROGRESS` (`0xF5B05E48C919637E`, RVA `0x44600C0`). The record is
+freed at the next save. Design: read the coordinates once the world is up after a load, wait until
+the game has placed the player (screen in, no teleport), then go there with the engine teleport if
+it is more than 30 m away, once per load. A save made in a mission is the risk.
+
+## 2. Radio keys
+
+`_CHANGE_ENTITY_RADIO_STATION` is not the way (it takes another kind of object and returned 0).
+What works: `AUDIO::_PUSH_PLAYER_RADIO_OVERRIDE(request*)` (`0x9D27516D9F8BE4F7`, RVA `0x04BF7570`)
+with a `0x40`-byte request: priority 4 at `+0x08`, the station's name hash at `+0x0C`
+(`GET_RADIO_STATION_NAME(index)` returns that hash, not text), -1 at `+0x24` and `+0x28`, bytes
+`1 0 0 1 1 1` from `+0x2C`. Read back with `GET_PLAYER_RADIO_STATION_INDEX`. 23 stations were
+unlocked in the test save. The title's own "next station" function is at RVA `0x36A7860` (unused).
+
+## 5 and 8. Weapons for both, keep found weapons
+
+One switch. The give is Kerosene's direct call of `WEAPON::VI_GIVE_ITEM_TO_PED_ASYNC` (MIT,
+`src/spawn.cpp` at `ceb9154`): no script function is written anywhere. The game's thread block for
+the script context was slot 23 here. The task type whose token the give needs
+(`0xB160382E3F59FF92`) was in the first program tried. Pin `0x381A110`, unpin `0x205D410`; a task
+still running after 5 s is left pinned. The last cell of the item block is 0: carried only if there
+is room, else refused, nothing dropped.
+
+No weapon table is shipped (Kerosene's is made from the game's text data). x3QoL learns guns as the
+player holds them (`GET_CURRENT_PED_WEAPON`, not `group_thrown` `0x5C4C5883` or `group_melee`
+`0xD49321D4`), keeps them in `shared_weapon_list`, and gives each missing one once per ped. So a gun
+bought for one protagonist reaches the other only after the first has had it in hand, and a found
+gun cannot be told from a bought one. Upgrades and attachments: no reference reads or gives them;
+`INVENTORY::_INVENTORY_ADD_ITEM_BY_GUID` (`0x89A26B655BE4EE2C`) is the untried lead. Why found
+weapons vanish was not traced (`_INVENTORY_USE_MISSION_INVENTORY`, `_GIVE_WEAPON_COLLECTION_TO_PED`
+are the suspects). The test pistol (`0x9B877501`) stayed with the player for those sessions; the
+game was not saved.
+
+## 6. Money in steps
+
+See the comment in `features.cpp`. Programs `0x17CA1D94` (the one beside the `atm` constants) and
+`0x08D17348` each hold a copy of the chooser; their code is at the allocation's region start
+`+0x180`, name hash at `+0x10`, found by walking read-write regions. Code offsets: the 500 ms
+operand `0x1E9B3E` / `0x88AE02`, the table's `push 0` `0x88648` / `0x131D28`, entry 5 `0x88626` /
+`0x131D06`, entry 6 `0x88638` / `0x131D18`. An operand byte is `(value byte * 0x65) ^ key[i]`, key
+`85 94 A7 B6`. With the wait at 0 the repeat delay starts shrinking at the press, so a long tap may
+step twice: untested.
+
+## 7. Fair registration fees
+
+The fee function is in program `0x08D17348` at code offset `0x77CBE8`; it reads the catalog amount
+under cost key `0xF84593A4` for the vehicle's item variant (1000 when there is none). Catalog:
+global at RVA `0xABB9AA8`, items at `+0x30` (40 bytes each, u16 count at `+0x38`): key `+0`, costs
+`+0x18` (48 bytes each, count `+0x20`): cost key `+0`, amounts `+0x10` as `{currency, amount}`. 255
+fees, 250 to 100,000, a quarter of the buy price (`0xC96FEC6B`) at the median. The menu's "Sell
+Value" comes from script function `0x191847` through engine methods and was not traced;
+`GET_VEHICLE_MODEL_VALUE` gave 0 for the test car's model. Hence a percentage, not a cap.
+
+## 9. Fast travel
+
+`PLAYER::START_PLAYER_TELEPORT(player index, x y z, heading, 1, 1, 1, 0, 0, 1)` inside the fade,
+which waits for `IS_PLAYER_TELEPORT_ACTIVE` to end. It moved the player in a car and put them on
+the ground. Safehouses: Kerosene's location data has none and no native lists blips, so there is
+only the waypoint (`MAP::IS_WAYPOINT_ACTIVE`, `_GET_WAYPOINT_COORDS`).
+
+## 10. First person
+
+After Kerosene (`src/firstperson.cpp`, MIT; it credits ChuangHoward902/first-person-native, MIT):
+a detour on the view-switch function at RVA `0xAA00F0` writes the requested mode (2) at the camera
+component's `+0xA8`; the mode is read at `+0x98`. larp has a first person of its own on F7.
+
+## 11. Quiet partner
+
+`PLAYER::_GET_PARTNER_PED` gives the other protagonist's ped (it had one in free roam).
+`STOP_PED_SPEAKING(ped, 1)` set what `IS_AMBIENT_SPEECH_DISABLED` reads. Applied once a second.

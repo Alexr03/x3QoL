@@ -283,7 +283,7 @@ void on_tick()
             for (int j = 0; j < g_feature_count; ++j) {
                 const Feature& f = g_features[j];
                 if (f.key && std::wcscmp(f.key, k.feature) == 0)
-                    live = !f.dead && (f.shown || all) && (f.kind != Kind::Toggle || f.value);
+                    live = !f.dead && (f.shown || all) && (f.kind != Kind::Toggle || f.value || k.even_off);
             }
             k.vk = live ? static_cast<unsigned>(setting(k.key, k.otherwise)) : 0;
         }

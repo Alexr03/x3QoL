@@ -87,6 +87,7 @@ struct Hotkey {
     const wchar_t* key;
     int otherwise;
     const wchar_t* feature; // the key of the feature it belongs to: no key while that is off or hidden
+    bool even_off = false;  // the key works while the feature's switch is off (it is what switches it)
     unsigned vk = 0;
     long pressed = 0; // presses not yet taken
 };
