@@ -230,3 +230,12 @@ component's `+0xA8`; the mode is read at `+0x98`. larp has a first person of its
 
 `PLAYER::_GET_PARTNER_PED` gives the other protagonist's ped (it had one in free roam).
 `STOP_PED_SPEAKING(ped, 1)` set what `IS_AMBIENT_SPEECH_DISABLED` reads. Applied once a second.
+
+## Choices made at the end (2026-12-09)
+
+- Weapons for both is off by default though it was seen working: it changes the save.
+- Registration fees became a percentage of the game's fee (default 100), since no sale price was found.
+- Money chooser step defaults to the game's $1, not the plan's $100: its effect was not seen.
+- Fast travel has the waypoint only. Load where you saved stays hidden.
+- 15 (skip the walk and talk) had a native lookup only, no agent: nothing general exists to switch.
+- Game starts used: 1 skeleton, 3 for vignette/nap/radio/fitness probe, 5 for everything else.
