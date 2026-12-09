@@ -372,3 +372,8 @@ for them is on this PC, so the code was read from the running game with the scan
   the `F CHANGE` wardrobe at `2.8 -950.6`, a bedroom at `5.7 -938.3` with its bathroom at
   `8.1 -942.7`. The bed there (about `4.1 -939.6`) showed no prompt from its side or foot, so no
   sleep was traced. `30 -957` is outside the floor. Other beds (upstairs) were not looked for.
+- Where registration might be: the map's Vehicles list (V, the car icon) has Wyman's Auto Salvage,
+  Mod Shops, Pay 'n' Sprays, Gas Stations, Car Washes, Electric Chargers, Garages, and the
+  drop-offs Randy and Moses. None is named registration; a mod shop, a Pay 'n' Spray or a garage
+  with a car that is not the player's is the guess. Not tried: it needs a car taken there and
+  paid for from the user's money. The money list (Robberies) names no stash.
