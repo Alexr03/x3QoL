@@ -639,17 +639,31 @@ Point saved_place()
     return c.run(n_save_get_player_respawn_coords) ? c.vector() : Point{};
 }
 
+// The record is gone once the world is up, so the place is taken the first time it reads non-zero
+// (during the load) and kept until it has been used.
+Point g_saved;
+bool g_saved_used = false;
+
 void load_where_saved(Feature&, int value)
 {
     static std::uint64_t at = 0, steady = 0;
-    static Point done;
+    static bool said = false;
     const std::uint64_t now = GetTickCount64();
-    if (!value || now - at < 500)
+    if (!value || now - at < 250)
         return;
     at = now;
-    const Point to = saved_place();
+    const Point read = saved_place();
+    if ((read.x != 0.0f || read.y != 0.0f) && (read.x != g_saved.x || read.y != g_saved.y)) {
+        g_saved = read;
+        g_saved_used = false;
+        steady = 0;
+        log("load where you saved: the save's place is %.1f %.1f %.1f (load pending %d)", read.x, read.y, read.z, flag(n_savegame_is_load_pending));
+    } else if (!said && now > 0 && flag(n_is_screen_faded_in) && g_saved.x == 0.0f && g_saved.y == 0.0f) {
+        said = true;
+        log("load where you saved: the screen is in and no saved place was ever read");
+    }
     Point here;
-    if ((to.x == 0.0f && to.y == 0.0f) || (to.x == done.x && to.y == done.y) || !position(here))
+    if (g_saved_used || (g_saved.x == 0.0f && g_saved.y == 0.0f) || !position(here))
         return;
     if (g_black != Black::Idle || !flag(n_is_screen_faded_in) || flag(n_is_player_teleport_active) || flag(n_savegame_is_load_pending)) {
         steady = 0;
@@ -659,12 +673,12 @@ void load_where_saved(Feature&, int value)
         steady = now;
     if (now - steady < 3000)
         return;
-    done = to;
-    const float dx = to.x - here.x, dy = to.y - here.y;
-    log("load where you saved: saved at %.1f %.1f %.1f, now at %.1f %.1f %.1f", to.x, to.y, to.z, here.x, here.y, here.z);
+    g_saved_used = true;
+    const float dx = g_saved.x - here.x, dy = g_saved.y - here.y;
+    log("load where you saved: saved at %.1f %.1f %.1f, now at %.1f %.1f %.1f", g_saved.x, g_saved.y, g_saved.z, here.x, here.y, here.z);
     if (dx * dx + dy * dy < 30.0f * 30.0f)
         return;
-    g_travel_to = to;
+    g_travel_to = g_saved;
     blackout(&travel_middle, &travel_busy);
 }
 
@@ -677,8 +691,9 @@ bool test_saved(Feature&, int)
     const Point to = saved_place();
     Point here;
     position(here);
-    test_log("saved: the save's place %.1f %.1f %.1f, the player %.1f %.1f %.1f; load pending %d, restore pending %d (kind %d, id %d)", to.x, to.y,
-             to.z, here.x, here.y, here.z, flag(n_savegame_is_load_pending), pending.flag(), kind, id);
+    test_log("saved: read during the load %.1f %.1f %.1f (used %d); now the save's place %.1f %.1f %.1f, the player %.1f %.1f %.1f; load pending %d, "
+             "restore pending %d (kind %d, id %d)",
+             g_saved.x, g_saved.y, g_saved.z, g_saved_used, to.x, to.y, to.z, here.x, here.y, here.z, flag(n_savegame_is_load_pending), pending.flag(), kind, id);
     return true;
 }
 

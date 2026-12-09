@@ -290,3 +290,19 @@ native is already in the table). The rifle stayed with the player for those sess
 `SKIP_TO_NEXT_SCRIPTED_CONVERSATION_LINE(0)`. The argument 0 is a guess. No fault with nothing
 playing. To finish it: press it during a mission's walk and watch whether the line and the script
 move on.
+
+## 14, second try, and the autosave (2026-12-09)
+
+`_SAVE_GET_PLAYER_RESPAWN_COORDS` answers during the load and reads zero later, so the feature now
+polls it four times a second from its first tick and keeps the first non-zero place. Seen:
+`-1218.6 -1380.4 2.7`, with the player loaded 5 m away. For this autosave the game already loads
+where it saved; the case the feature is for (a save the scripts move you away from, such as one
+made in a mission or far from a safehouse) was not found to test.
+
+**The game autosaved during the tests.** That place is where the previous test run left the
+player, and the autosave container (`SARC0015`) carries the night's times. So what the tests did
+in free roam may be in the autosave: the clock moved on some days, a pistol (`0x9B877501`) and a
+rifle (`0xA13BCF8E`) were given, and `0x362C337E` and others may have been touched. The five
+manual saves (`SARC0000` to `SARC0004`) were not written (last changed 2026-12-07). `Launch.ps1`
+copied the saves to `D:\larp-save-backups\7952987A-<date>-<time>` before every start; the first
+folder of 2026-12-09 there is the state before this work.
