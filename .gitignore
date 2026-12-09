@@ -1,0 +1,7 @@
+build/
+dist/
+*.dll
+*.log
+__pycache__/
+CLAUDE.md
+GOAL.md
