@@ -350,3 +350,8 @@ for them is on this PC, so the code was read from the running game with the scan
   which x3QoL does not have (x3Vice does, in `script_calls.rs`).
 - Next step, either: list the callers of that method and of the loaded `ADVANCE_CLOCK_TIME_TO`
   sites, or run `native-trace` once while sleeping in a safehouse bed and read the order of calls.
+- Read later that day: the loaded function with five of the six `ADVANCE_CLOCK_TIME_TO` calls is
+  not the rest. It is a small time skip: between 17:30 and 21:00 it goes to 21:00, between 05:00
+  and 07:30 to 08:00, otherwise one or two hours on, then `AUDIO::SKIP_RADIO_FORWARD`. So the
+  game's own skips use the same native Nap uses; the rest's extra work (the timelapse object, the
+  save, health) is elsewhere and still not read.
