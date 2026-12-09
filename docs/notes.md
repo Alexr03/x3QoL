@@ -272,3 +272,21 @@ The installed build ran all seventeen test steps in one start, in a car, with th
 script programs, not both (the log names which); the other was not loaded or not as expected at
 that moment, which is the case the code leaves alone. The setting is applied again every five
 seconds, so a program loaded later is caught then.
+
+## 13 and 15, tried in the game (2026-12-09)
+
+**13.** Step `slung` (`X3QOL_TEST=slung`, on foot): event types within 30 m for 8 s; then long guns
+are given one after another until `HAS_PED_GOT_WEAPON` says the player has one (the first hash
+tried, `0xB4CEB6BD`, reported done but never arrived; `0xA13BCF8E` did, and went into the hands);
+types for 12 s with it in hand; `SET_CURRENT_PED_WEAPON(ped, unarmed, 1, 0, 0, 0, 0)` puts it on the
+back (in hand read `0x5595784F`, still owned); types for 20 s more. First run, people near: `7e` and
+`f4` appeared with the rifle in hand (`b0`, `f7` came and went by themselves). Second run, the same
+spot but nobody within 30 m: no type in any state. Not answered: what appears with the gun slung
+near people. The step is the tool for it: stand in a crowd and run it. If a type shows only when
+slung, `EVENT::REMOVE_ALL_SHOCKING_EVENTS_OF_TYPE(type, 0)` each tick is the switch to try (its
+native is already in the table). The rifle stayed with the player for those sessions; not saved.
+
+**15.** `skip_talk` (hidden) with `skip_talk_key` (221, `]`): calls
+`SKIP_TO_NEXT_SCRIPTED_CONVERSATION_LINE(0)`. The argument 0 is a guess. No fault with nothing
+playing. To finish it: press it during a mission's walk and watch whether the line and the script
+move on.

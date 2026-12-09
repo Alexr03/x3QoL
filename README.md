@@ -107,8 +107,10 @@ Keys are Windows virtual-key numbers, 0 for none.
 - **Money chooser step and fees change the game's script and price list in memory.** Nothing is
   written to the game's files, and switching a row back restores the game's own values.
 - **First person.** larp has a first person of its own on F7; this one is the game's.
-- **Not built.** Going to a safehouse (no list of them was found), no reaction to a gun on the back,
-  loading where you saved, and skipping the walk and talk. `docs/notes.md` says how far each got.
+- **Not built or not working.** Going to a safehouse (no list of them was found) and no reaction to a
+  gun on the back. Loading where you saved and a key that skips a line of talk are built but hidden:
+  the first does nothing yet, the second was never tried in a mission. `docs/notes.md` says how far
+  each got.
 - **Sound was not heard in tests.** Radio and the quiet partner were judged from what the game
   reports, not by ear.
 

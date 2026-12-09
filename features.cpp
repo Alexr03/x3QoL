@@ -52,6 +52,9 @@ inline Native n_is_shocking_event_in_sphere{"EVENT::IS_SHOCKING_EVENT_IN_SPHERE"
 inline Native n_is_any_speech_or_conversation_playing{"AUDIO::_IS_ANY_SPEECH_OR_CONVERSATION_PLAYING", 0x04BF5520, 0x0FE6A1905D353621ULL};
 inline Native n_set_new_waypoint_at_coord{"HUD::_SET_NEW_WAYPOINT_AT_COORD", 0x044C3730, 0x43D5F41AED047FF0ULL};
 inline Native n_set_waypoint_off{"MAP::SET_WAYPOINT_OFF", 0x044C4050, 0xFDF2CBC60573BE17ULL};
+inline Native n_skip_to_next_scripted_conversation_line{"AUDIO::SKIP_TO_NEXT_SCRIPTED_CONVERSATION_LINE", 0x04BF98B0, 0x859E14FF699C0194ULL};
+inline Native n_set_current_ped_weapon{"WEAPON::SET_CURRENT_PED_WEAPON", 0x04A8ECA0, 0xAB6883F352096D4DULL};
+inline Native n_remove_all_shocking_events_of_type{"EVENT::REMOVE_ALL_SHOCKING_EVENTS_OF_TYPE", 0x03C109F0, 0xAC7B6F4BEE778C22ULL};
 inline Native n_set_clock_date{"CLOCK::SET_CLOCK_DATE", 0x03CD68F0, 0xA9D6BE1DFD52CF6DULL};
 
 int number(Native& native)
@@ -1226,6 +1229,130 @@ bool test_talk(Feature&, int call)
     return true;
 }
 
+// The shocking event types within 30 m of the player, as a bit set.
+struct Events {
+    std::uint64_t bits[10] = {};
+    void add(const Events& o)
+    {
+        for (int i = 0; i < 10; ++i)
+            bits[i] |= o.bits[i];
+    }
+    int text(const Events& without, char* out, int size) const // the types here that `without` lacks
+    {
+        int used = 0, count = 0;
+        out[0] = 0;
+        for (int type = 0; type < 640; ++type)
+            if ((bits[type / 64] >> (type % 64) & 1) && !(without.bits[type / 64] >> (type % 64) & 1) && used < size - 8) {
+                used += std::snprintf(out + used, size - used, " %x", type);
+                ++count;
+            }
+        return count;
+    }
+};
+
+Events events_near()
+{
+    Events found;
+    Point here;
+    if (!position(here))
+        return found;
+    for (int type = 0x51; type <= 0x260; ++type) {
+        if (type == 0x1C5)
+            type = 0x1F8;
+        Call c;
+        if (!c.i32(type).point(here).f32(30.0f).run(n_is_shocking_event_in_sphere))
+            break;
+        if (c.flag())
+            found.bits[type / 64] |= 1ull << (type % 64);
+    }
+    return found;
+}
+
+// Guns on your back, the experiment: the event types near the player for 8 s, then a carbine is
+// given (it goes on the back) and the types for 20 s more. A type seen only with the gun is the
+// reaction. The carbine stays for the session; nothing here saves the game.
+bool test_slung(Feature&, int call)
+{
+    static constexpr std::uint32_t kLong[] = {0xB4CEB6BD, 0xA13BCF8E, 0xB935906B, 0xE9203A47, 0x0A1A9ED3, 0x433E022D, 0x886950EC, 0xF83634D3};
+    static std::uint64_t began = 0, last = 0;
+    static Events before, after, slung;
+    static int stage = 0, which = 0;
+    const std::uint64_t now = GetTickCount64();
+    std::uint64_t me[2];
+    if (!player(me))
+        return true;
+    if (call == 0) {
+        began = now;
+        before = after = slung = Events{};
+        stage = which = 0;
+    }
+    give_tick();
+    if (now - last < 500)
+        return false;
+    last = now;
+    (stage == 0 ? before : stage == 2 ? after : stage == 3 ? slung : Events{}).add(events_near());
+    char line[400];
+    if (stage == 0 && now - began > 8000) {
+        const int count = before.text(Events{}, line, sizeof line);
+        test_log("slung: before, %d event types within 30 m:%s", count, line);
+        stage = 1;
+        began = now;
+    } else if (stage == 1 && g_give.result != 1) { // one long gun after another until the player has one
+        if (which > 0 && has(me, kLong[which - 1]) == 1) {
+            test_log("slung: the player now has %08X", kLong[which - 1]);
+            stage = 2;
+            began = now;
+        } else if (which == static_cast<int>(std::size(kLong)) || now - began > 40000) {
+            test_log("slung: none of %d long guns tried came to the player", which);
+            return true;
+        } else if (give(me, kLong[which]))
+            ++which;
+    } else if (stage == 2 && now - began > 12000) {
+        std::uint32_t held = 0;
+        Call current, holster;
+        current.entity(me).pointer(&held).u64(0).u64(0).run(n_get_current_ped_weapon);
+        const int all = after.text(before, line, sizeof line);
+        test_log("slung: gun in hand (%08X), %d event types not seen before:%s", held, all, line);
+        holster.entity(me).u32(kUnarmed).u64(1).u64(0).u64(0).u64(0).u64(0).run(n_set_current_ped_weapon); // hands empty: the gun goes on the back
+        stage = 3;
+        began = now + 4000; // the holstering itself is not counted
+        return false;
+    } else if (stage == 3 && now < began) {
+        slung = Events{};
+    } else if (stage == 3 && now - began > 20000) {
+        std::uint32_t held = 0;
+        Call current;
+        current.entity(me).pointer(&held).u64(0).u64(0).run(n_get_current_ped_weapon);
+        const int fresh = slung.text(before, line, sizeof line);
+        test_log("slung: gun on the back (in hand %08X, has it %d), 20 s: %d event types not seen before:%s", held, has(me, kLong[which - 1]), fresh,
+                 fresh ? line : " none");
+        return true;
+    }
+    return false;
+}
+
+// --- skip the talk ---
+//
+// A key that asks the game to go to the next line of the scripted conversation that is playing.
+// It hurries the talk, not the walk. Whether a mission's script follows is not known.
+Hotkey* g_skip_key = nullptr;
+void skip_talk(Feature&, int value)
+{
+    if (!take(*g_skip_key) || !value)
+        return;
+    Call c;
+    log("skip the talk: asked for the next line: %s", c.u64(0).run(n_skip_to_next_scripted_conversation_line) ? "done" : "fault");
+}
+
+bool test_skip(Feature&, int)
+{
+    Call playing, c;
+    playing.u64(0).run(n_is_any_speech_or_conversation_playing);
+    const bool ran = c.u64(0).run(n_skip_to_next_scripted_conversation_line);
+    test_log("skip the talk: speech playing %d; asked for the next line: %s", playing.flag(), ran ? "no fault" : "fault");
+    return true;
+}
+
 // --- first person ---
 //
 // The game has a first-person view it does not offer. Its on-foot camera component keeps the view
@@ -1466,6 +1593,8 @@ Feature g_features[] = {
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "tick", &test_tick},
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "hold", &test_hold},
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "guns", &test_guns},
+    {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "slung", &test_slung},
+    {L"skip_talk", L"Skip the talk key", Kind::Toggle, 0, 0, 1, 1, false, &skip_talk, nullptr, nullptr, "skip", &test_skip},
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "waypoint", &test_waypoint},
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "talk", &test_talk},
     {L"radio_keys", L"Radio station keys", Kind::Toggle, 1, 0, 1, 1, true, &radio, nullptr, nullptr, "radio", &test_radio},
@@ -1488,6 +1617,7 @@ Hotkey g_hotkeys[] = {
     {L"radio_previous_key", VK_OEM_COMMA, L"radio_keys"},
     {L"nap_key", 0, L"nap_until"},
     {L"first_person_key", VK_F5, L"first_person", true},
+    {L"skip_talk_key", VK_OEM_6, L"skip_talk"},
 };
 const int g_hotkey_count = static_cast<int>(std::size(g_hotkeys));
 namespace {
@@ -1497,6 +1627,7 @@ struct Wire {
         g_radio_keys = &g_hotkeys[0];
         g_nap_key = &g_hotkeys[2];
         g_view_key = &g_hotkeys[3];
+        g_skip_key = &g_hotkeys[4];
     }
 } g_wire;
 } // namespace
