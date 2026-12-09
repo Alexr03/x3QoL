@@ -31,7 +31,7 @@ for each.
   protagonist. A gun bought at a gun shop was already had by both without x3QoL (seen once), so
   this is for guns you find. Guns only: no upgrades or attachments.
 - **Money chooser step.** The amount at an ATM or stash moves by $10, $100 (the default) or $1000
-  instead of $1, and by ten times that after six seconds of holding. Seen at an ATM.
+  instead of $1, and by ten times that after six seconds of holding. Both seen at an ATM; a stash was not tried.
 - **Registration fees.** Sets vehicle registration fees to a share of the game's own, 10 % to 100 %.
   The fees were seen changing in the game's price list; the registration screen was not opened.
 
