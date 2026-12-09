@@ -310,3 +310,23 @@ folder of 2026-12-09 there is the state before this work.
 `X3QOL_TEST=savedmove` gives the feature a stand-in place 150 m east, as if read during a load: the
 feature waited its three steady seconds and went there by itself (2026-12-09). What is left to
 see is the two halves together, on a save the game moves the player away from.
+
+## Driven by hand, 2026-12-09 (the user awake)
+
+- **Switch of protagonist**: x3Vice's extra 30 (`X3VICE_FEATURE_TEST_ONLY=30`) switches about 100 s
+  after the world is up. Step `watch` logs who the player is; step `drive` takes commands from
+  `x3qol-cmd.txt` (`go X Y`, `who`, `end`).
+- **`0x9B877501` is the Vom Feuer VF5 SMG**, not a pistol as the test steps call it.
+- **Gun shop**: Phil's Ammu-Nation, door near `-1790 -2473 4.9` (Kerosene's list has it at
+  `-1812 -2462.6`). The case inside shows `F VIEW`, then Space buys and equips. The weapon wheel is
+  Tab held, the right stick (I J K L) picks, releasing Tab draws.
+- **A bought gun seems shared by the game itself**: after buying the revolver (`0x63900E61`) as one
+  protagonist, the other's wheel had it with the same ammunition and x3QoL had given nothing. Seen
+  once; the SMG on both came from x3QoL.
+- **ATM**: the map's Robberies > Towable ATMs lists 168; Space sets the destination, which the
+  waypoint natives see. `F` at the machine, Withdraw, left and right adjust.
+- **The menu needs a key held about 0.2 s** when keys are sent by a script: 0.1 s presses of Down
+  were lost at times.
+- **Fast travel to a marker on an object** lands on top of it (the ATM): the ground search takes
+  the object's top.
+- The registration screen was not opened: where a vehicle is registered was not looked for.

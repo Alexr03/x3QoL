@@ -18,7 +18,7 @@ ROWS = [
     ('No forced braking', 'OFF', False),
     ('Weapons for both', 'OFF', False),
     ('Registration fees', "‹ the game's own ›", True),
-    ('Money chooser step', "‹ $1 (the game's own) ›", True),
+    ('Money chooser step', '‹ $100 ›', True),
     ('First person', 'OFF', False),
     ('Nap until (Enter)', '‹ Morning 07:00 ›', True),
 ]

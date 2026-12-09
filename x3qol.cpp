@@ -246,7 +246,7 @@ void run_tests(std::uint64_t now)
     g_current = g_test;
     const bool done = g_test->test(*g_test, g_test_calls++);
     g_current = nullptr;
-    if (done || g_test->dead || g_test_calls > 60 * 60) {
+    if (done || g_test->dead || g_test_calls > 60 * 60 * 20) {
         if (!done)
             test_log(g_test->dead ? "step %s: faulted" : "step %s: gave up", g_test->test_id);
         g_test = nullptr;

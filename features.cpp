@@ -518,6 +518,47 @@ bool test_waypoint(Feature& f, int call)
     return false;
 }
 
+// "drive" takes commands from x3qol-cmd.txt beside the DLL, for a test driven from outside:
+// "go X Y" travels there (by a waypoint, so the game finds the ground), "who" logs where the
+// player is and what is in hand, "end" ends the step.
+bool test_drive(Feature& f, int)
+{
+    static std::uint64_t at = 0, go_at = 0;
+    const std::uint64_t now = GetTickCount64();
+    if (go_at && now >= go_at && g_black == Black::Idle) {
+        go_at = 0;
+        travel_waypoint(f);
+    }
+    if (now - at < 500 || go_at || g_black != Black::Idle)
+        return false;
+    at = now;
+    wchar_t path[MAX_PATH];
+    std::swprintf(path, MAX_PATH, L"%ls", x3qol_ini());
+    std::wcscpy(std::wcsrchr(path, L'\\') + 1, L"x3qol-cmd.txt");
+    char text[64] = "";
+    FILE* file = _wfopen(path, L"r");
+    if (!file)
+        return false;
+    std::fgets(text, sizeof text, file);
+    std::fclose(file);
+    DeleteFileW(path);
+    float x = 0, y = 0;
+    std::uint64_t me[2];
+    Point here;
+    if (std::sscanf(text, "go %f %f", &x, &y) == 2) {
+        Call set;
+        set.f32(x).f32(y).f32(0.0f).i32(0).run(n_set_new_waypoint_at_coord);
+        go_at = now + 1500;
+        test_log("drive: going to %.1f %.1f", x, y);
+    } else if (std::strncmp(text, "who", 3) == 0 && player(me) && position(here)) {
+        std::uint32_t held = 0;
+        Call current;
+        current.entity(me).pointer(&held).u64(0).u64(0).run(n_get_current_ped_weapon);
+        test_log("drive: player %llx:%llx at %.1f %.1f %.1f, in hand %08X", me[0], me[1], here.x, here.y, here.z, held);
+    }
+    return std::strncmp(text, "end", 3) == 0;
+}
+
 // --- quiet partner ---
 //
 // STOP_PED_SPEAKING(ped, on) switches a ped's ambient speech (the lines a ped says by itself) off
@@ -993,6 +1034,31 @@ bool test_weapons(Feature&, int call)
         return false;
     test_log("weapons: the give %s; has the pistol: %d -> %d", g_give.result == 2 ? "was done" : "did not finish", before, has(me, kPistol));
     return true;
+}
+
+// Watches who the player is and whether that ped has the pistol, every 4 s for 4 minutes: for a
+// switch of protagonist made by something else while Weapons for both is on.
+bool test_watch(Feature&, int call)
+{
+    static std::uint64_t began = 0, at = 0, who[2] = {};
+    static int had = -2;
+    const std::uint64_t now = GetTickCount64();
+    if (call == 0) {
+        began = now;
+        who[0] = who[1] = 0;
+        had = -2;
+    }
+    std::uint64_t me[2];
+    if (now - at >= 4000 && player(me)) {
+        at = now;
+        const int has_it = has(me, 0x9B877501);
+        if (me[0] != who[0] || me[1] != who[1] || has_it != had)
+            test_log("watch: %3llu s, player %llx:%llx, has the pistol: %d", (now - began) / 1000, me[0], me[1], has_it);
+        who[0] = me[0];
+        who[1] = me[1];
+        had = has_it;
+    }
+    return now - began > 240000;
 }
 
 // --- fair registration fees ---
@@ -1647,6 +1713,8 @@ Feature g_features[] = {
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "tick", &test_tick},
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "hold", &test_hold},
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "guns", &test_guns},
+    {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "watch", &test_watch},
+    {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "drive", &test_drive},
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "savedmove", &test_saved_move},
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "slung", &test_slung},
     {L"skip_talk", L"Skip the talk key", Kind::Toggle, 0, 0, 1, 1, false, &skip_talk, nullptr, nullptr, "skip", &test_skip},
@@ -1661,7 +1729,7 @@ Feature g_features[] = {
     {L"load_where_saved", L"Load where you saved", Kind::Toggle, 1, 0, 1, 1, false, &load_where_saved, nullptr, nullptr, "saved", &test_saved},
     {L"shared_weapons", L"Weapons for both", Kind::Toggle, 0, 0, 1, 1, true, &shared_weapons, nullptr, nullptr, "weapons", &test_weapons},
     {L"registration_fee_percent", L"Registration fees", Kind::Value, 100, 10, 100, 10, true, &fees, nullptr, &fees_text, "fees", &test_fees},
-    {L"money_step", L"Money chooser step", Kind::Value, 0, 0, 3, 1, true, &money, nullptr, &money_text, "money", &test_money},
+    {L"money_step", L"Money chooser step", Kind::Value, 2, 0, 3, 1, true, &money, nullptr, &money_text, "money", &test_money},
     {L"first_person", L"First person", Kind::Toggle, 0, 0, 1, 1, true, &first_person, nullptr, nullptr, "firstperson", &test_first_person},
     {L"nap_until", L"Nap until (Enter)", Kind::Value, 0, 0, 3, 1, true, &nap, &nap_now, &nap_text, "nap", &test_nap},
 };

@@ -27,8 +27,11 @@ for each.
 - **First person.** F5 switches the game's own first-person view on and off, on foot and in a car.
 - **Go to the waypoint.** Takes you to the map's waypoint with a fade, on the ground, car and all.
 - **Weapons for both.** A gun one protagonist has had in hand is given to the other as well, and
-  again after a load, where there is room to carry it. The give was seen; a switch of protagonist
-  was not. Guns only: no upgrades or attachments.
+  again after a load or a switch, where there is room to carry it. Seen through a real switch of
+  protagonist. A gun bought at a gun shop was already had by both without x3QoL (seen once), so
+  this is for guns you find. Guns only: no upgrades or attachments.
+- **Money chooser step.** The amount at an ATM or stash moves by $10, $100 (the default) or $1000
+  instead of $1, and by ten times that after six seconds of holding. Seen at an ATM.
 - **Registration fees.** Sets vehicle registration fees to a share of the game's own, 10 % to 100 %.
   The fees were seen changing in the game's price list; the registration screen was not opened.
 
@@ -37,8 +40,6 @@ for each.
 - **No vignette.** No dark corners while aiming and at speed.
 - **Fitness lasts longer.** A workout lasts 2 to 10 times longer before the level starts to fall,
   or never ends. It counts from your next workout.
-- **Money chooser step.** The amount at an ATM or stash moves by $10, $100 or $1000 instead of $1,
-  and by ten times that after six seconds of holding.
 - **Quiet partner.** The other protagonist stops talking by themselves; missions and cutscenes are
   not touched.
 - **No forced braking.** Ends the game's own braking of the car you drive.
@@ -89,7 +90,7 @@ Keys are Windows virtual-key numbers, 0 for none.
 | `shared_weapons` | 0 | 1: guns are shared between the two protagonists and kept |
 | `shared_weapon_list` | empty | the guns x3QoL has seen in hand; empty it to start again |
 | `registration_fee_percent` | 100 | registration fees as a share of the game's own, 10 to 100 |
-| `money_step` | 0 | 0 $1 (the game's own), 1 $10, 2 $100, 3 $1000 |
+| `money_step` | 2 | 0 $1 (the game's own), 1 $10, 2 $100, 3 $1000 |
 | `first_person` | 0 | 1: first person |
 | `first_person_key` | 116 (F5) | switches first person |
 | `show_unfinished` | 0 | 1: also shows rows that are built but do not work yet |
@@ -99,7 +100,7 @@ Keys are Windows virtual-key numbers, 0 for none.
 - **Weapons for both changes your save.** What it gives stays once the game saves. It gives a gun
   only where there is room, and never takes one away.
 - **Shared means held.** A gun reaches the other protagonist after the first has had it in hand
-  with x3QoL running; a gun bought and never drawn is not known to it.
+  with x3QoL running; a gun never drawn is not known to it.
 - **No forced braking is a guess.** It ends the game's "bring vehicle to halt". Missions use that to
   stop you at a marker, so leave it off in missions.
 - **Registration fees are a share, not a cap.** The plan was a cap by the car's sale price; where
