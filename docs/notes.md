@@ -355,3 +355,14 @@ for them is on this PC, so the code was read from the running game with the scan
   and 07:30 to 08:00, otherwise one or two hours on, then `AUDIO::SKIP_RADIO_FORWARD`. So the
   game's own skips use the same native Nap uses; the rest's extra work (the timelapse object, the
   save, health) is elsewhere and still not read.
+- Traced in the game (native-trace, 63 clock, fade, save and stamina natives), in the penthouse:
+  a travel to a point outside the tower's floor ended in a black screen with a loading spinner and
+  the player back on the terrace (`0.2 -902.7 184.4`), hours later. Most likely a fall and the
+  game's respawn; it was not a bed. The order of calls: `CLOCK::PAUSE_CLOCK(1)`,
+  `MISC::SET_TIME_SCALE(0.25)`, the screen fade out, `SET_TIME_SCALE(1.0)`,
+  `CLOCK::ADVANCE_CLOCK_TIME_TO(21, 10, 20)`, `PED::_RESTORE_PED_STAMINA(ped, 1.0)`, fade in,
+  `PAUSE_CLOCK(0)`, `MISC::_REQUEST_SCRIPT_SAVE`. So the short time skip read above is the one
+  after a respawn (hour moved on, minutes kept), and the game's own skip is a fade round
+  `ADVANCE_CLOCK_TIME_TO`, which is what Nap does. The bed's sleep was not traced: no bed was
+  found (the map marks none; the penthouse is large). The `drive` step now takes `at X Y Z`.
+- Do not travel to a guessed point high in a building: outside the floor it is a fall.

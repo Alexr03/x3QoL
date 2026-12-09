@@ -550,6 +550,10 @@ bool test_drive(Feature& f, int)
         set.f32(x).f32(y).f32(0.0f).i32(0).run(n_set_new_waypoint_at_coord);
         go_at = now + 1500;
         test_log("drive: going to %.1f %.1f", x, y);
+    } else if (float z = 0; std::sscanf(text, "at %f %f %f", &x, &y, &z) == 3) {
+        g_travel_to = {x, y, z};
+        blackout(&travel_middle, &travel_busy);
+        test_log("drive: to the point %.1f %.1f %.1f", x, y, z);
     } else if (std::strncmp(text, "who", 3) == 0 && player(me) && position(here)) {
         std::uint32_t held = 0;
         Call current;
