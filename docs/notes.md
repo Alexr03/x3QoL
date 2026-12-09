@@ -255,3 +255,12 @@ native on a key during one.
 
 In the status table, 8 and 14 are "No fault only": both ran in the game without a fault, 8 with
 nothing played that would show a found gun kept, 14 reading a zero position and so doing nothing.
+
+## Test steps for 13 and 15
+
+`X3QOL_TEST=guns` lists the shocking event types within 30 m of the player
+(`IS_SHOCKING_EVENT_IN_SPHERE` for types `0x51`..`0x1C4` and `0x1F8`..`0x260`); in a parked car in
+town, no gun on the back, it found one, `0xf2`. Run it again near people with a long gun slung: a
+type that appears only then is the reaction. `X3QOL_TEST=talk` counts the ticks on which
+`_IS_ANY_SPEECH_OR_CONVERSATION_PLAYING(0)` is true over three seconds (0 of 81 in free roam).
+Both only read.

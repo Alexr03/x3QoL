@@ -48,6 +48,8 @@ inline Native n_has_ped_got_weapon{"WEAPON::HAS_PED_GOT_WEAPON", 0x04A881D0, 0x7
 inline Native n_get_current_ped_weapon{"WEAPON::GET_CURRENT_PED_WEAPON", 0x04A82950, 0x465FE2ABC5781BB4ULL};
 inline Native n_get_weapontype_group{"WEAPON::GET_WEAPONTYPE_GROUP", 0x04A87C60, 0xAE6600DA1235EB35ULL};
 inline Native n_give_item_to_ped_async{"WEAPON::VI_GIVE_ITEM_TO_PED_ASYNC", 0x04A87F20, 0xF6B90B9A3B4F8493ULL};
+inline Native n_is_shocking_event_in_sphere{"EVENT::IS_SHOCKING_EVENT_IN_SPHERE", 0x03C0EF50, 0xF9F29CAB624B81E9ULL};
+inline Native n_is_any_speech_or_conversation_playing{"AUDIO::_IS_ANY_SPEECH_OR_CONVERSATION_PLAYING", 0x04BF5520, 0x0FE6A1905D353621ULL};
 inline Native n_set_clock_date{"CLOCK::SET_CLOCK_DATE", 0x03CD68F0, 0xA9D6BE1DFD52CF6DULL};
 
 int number(Native& native)
@@ -1136,6 +1138,53 @@ bool test_money(Feature& f, int)
     return true;
 }
 
+// --- research steps for the two features that were not built (read only) ---
+
+// Guns on your back: which shocking event types are within 30 m of the player now. Run it with and
+// without a long gun on the back, near people: a type seen only with the gun is the one to remove.
+bool test_guns(Feature&, int)
+{
+    Point here;
+    if (!position(here))
+        return true;
+    char line[600];
+    int used = 0, found = 0, asked = 0;
+    for (int type = 0x51; type <= 0x260 && used < 580; ++type) {
+        if (type == 0x1C5)
+            type = 0x1F8; // the game's own check has no types between
+        Call c;
+        if (!c.i32(type).point(here).f32(30.0f).run(n_is_shocking_event_in_sphere))
+            break;
+        ++asked;
+        if (c.flag()) {
+            ++found;
+            used += std::snprintf(line + used, sizeof line - used, " %x", type);
+        }
+    }
+    test_log("guns: %d shocking event types asked for within 30 m, %d present:%s", asked, found, found ? line : " none");
+    return true;
+}
+
+// Skip the walk and talk: whether any speech or conversation is playing, for three seconds. Nothing is skipped.
+bool test_talk(Feature&, int call)
+{
+    static std::uint64_t began = 0;
+    static int ticks = 0, talking = 0;
+    if (call == 0) {
+        began = GetTickCount64();
+        ticks = talking = 0;
+    }
+    Call c;
+    if (c.u64(0).run(n_is_any_speech_or_conversation_playing)) {
+        ++ticks;
+        talking += c.flag();
+    }
+    if (GetTickCount64() - began < 3000)
+        return false;
+    test_log("talk: speech or a conversation was playing on %d of %d ticks in 3 s", talking, ticks);
+    return true;
+}
+
 // --- first person ---
 //
 // The game has a first-person view it does not offer. Its on-foot camera component keeps the view
@@ -1375,6 +1424,8 @@ Feature g_features[] = {
     {L"no_vignette", L"No vignette (aiming, speed)", Kind::Toggle, 0, 0, 1, 1, true, &vignette, nullptr, nullptr, "vignette", &test_vignette},
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "tick", &test_tick},
     {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "hold", &test_hold},
+    {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "guns", &test_guns},
+    {nullptr, L"", Kind::Action, 0, 0, 0, 0, false, nullptr, nullptr, nullptr, "talk", &test_talk},
     {L"radio_keys", L"Radio station keys", Kind::Toggle, 1, 0, 1, 1, true, &radio, nullptr, nullptr, "radio", &test_radio},
     {L"fitness_slower", L"Fitness lasts longer", Kind::Value, 1, 1, 11, 1, true, &fitness, nullptr, &fitness_text, "fitness", &test_fitness},
     {nullptr, L"the fade", Kind::Action, 0, 0, 0, 0, false, &blackout_tick, nullptr, nullptr, "", nullptr},
