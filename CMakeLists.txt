@@ -1,7 +1,8 @@
 cmake_minimum_required(VERSION 3.24)
 project(x3qol VERSION 0.1.0 LANGUAGES CXX) # the release workflow checks a release branch against this
 
-add_library(x3qol SHARED x3qol.cpp features.cpp menu.cpp)
+add_library(x3qol SHARED src/x3qol.cpp src/features.cpp src/menu.cpp)
+target_include_directories(x3qol PRIVATE vendor)
 target_compile_features(x3qol PRIVATE cxx_std_20)
 target_compile_options(x3qol PRIVATE /W4 /permissive- /utf-8)
 target_compile_definitions(x3qol PRIVATE _CRT_SECURE_NO_WARNINGS UNICODE _UNICODE X3QOL_VERSION="${PROJECT_VERSION}")

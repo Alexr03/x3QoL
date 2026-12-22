@@ -13,5 +13,5 @@ if (-not (Test-Path "$root\build")) { & $cmake -S $root -B "$root\build" -A x64 
 if ($LASTEXITCODE -ne 0) { throw "build failed" }
 python "$PSScriptRoot\check-addresses.py" $Exe
 if ($LASTEXITCODE -ne 0) { throw "an address does not check" }
-python "$PSScriptRoot\load-test.py" "$root\build\Release\x3QoL.dll"
+python "$root\tests\load-test.py" "$root\build\Release\x3QoL.dll"
 if ($LASTEXITCODE -ne 0) { throw "the DLL does not load" }

@@ -23,7 +23,7 @@ if (-not $SkipBuild) {
 
 Remove-Item $stage, $zip -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
-Copy-Item "$root\build\Release\x3QoL.dll", "$root\x3qol.ini" $stage
+Copy-Item "$root\build\Release\x3QoL.dll", "$root\config\x3qol.ini" $stage
 Copy-Item "$root\LICENSE" "$stage\x3QoL-LICENSE.txt"
 if ((Get-Item "$stage\x3QoL.dll").Length -lt 10KB) { throw "x3QoL.dll is missing or empty" }
 

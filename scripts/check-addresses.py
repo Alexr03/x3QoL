@@ -8,9 +8,9 @@ from natives import Exe, fnv
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 exe = Exe([a for a in sys.argv[1:] if not a.startswith('--')][0])
-WINDOW = 0x400  # as kHandlerWindow in x3qol.cpp
+WINDOW = 0x400  # as kHandlerWindow in src/x3qol.cpp
 bad = total = 0
-for path in sorted(glob.glob(os.path.join(root, '*.cpp')) + glob.glob(os.path.join(root, '*.hpp'))):
+for path in sorted(glob.glob(os.path.join(root, 'src', '*.[ch]pp')) + glob.glob(os.path.join(root, 'vendor', '*.hpp'))):
     text = open(path, encoding='utf-8').read()
     for name, rva, h in re.findall(r'Native\s+\w+\s*\{\s*"([^"]+)",\s*0x([0-9A-Fa-f]+),\s*0x([0-9A-Fa-f]+)ULL', text):
         total += 1

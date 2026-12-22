@@ -22,7 +22,7 @@ Notes for people changing x3QoL, and the record of what was tried. Everything he
 As x3GPS: a worker thread waits for the title's image (by its `SizeOfImage`), detours the tick
 natives, and from then on a call of one of them from the title's own code runs `on_tick`, at most
 60 times a second. The settings are read from `x3qol.ini` twice a second. A feature is one row of
-`g_features` in `features.cpp`: its ini key, menu row, tick, action and test step.
+`g_features` in `src/features.cpp`: its ini key, menu row, tick, action and test step.
 
 Native calls go through `Call` (argument cells, result cells; an entity handle is two cells, a
 vector comes back as three floats packed in two cells). Each runs under a fault guard that gives
@@ -195,7 +195,7 @@ game was not saved.
 
 ## 6. Money in steps
 
-See the comment in `features.cpp`. Programs `0x17CA1D94` (the one beside the `atm` constants) and
+See the comment in `src/features.cpp`. Programs `0x17CA1D94` (the one beside the `atm` constants) and
 `0x08D17348` each hold a copy of the chooser; their code is at the allocation's region start
 `+0x180`, name hash at `+0x10`, found by walking read-write regions. Code offsets: the 500 ms
 operand `0x1E9B3E` / `0x88AE02`, the table's `push 0` `0x88648` / `0x131D28`, entry 5 `0x88626` /

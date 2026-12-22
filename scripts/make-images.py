@@ -1,5 +1,5 @@
 # make-images.py X3BRAND_PY: draws the README's pictures into docs/.
-#   docs/x3qol-menu.png   the menu, laid out as menu.cpp's paint() draws it, in Segoe UI
+#   docs/x3qol-menu.png   the menu, laid out as src/menu.cpp's paint() draws it, in Segoe UI
 #   docs/x3qol-title.png  the banner, and docs/x3qol-cover.png the 16:9 cover with the menu as its
 #                         picture, both by the x3-brand skill's x3brand.py (its path is the argument)
 # Needs Pillow. Run again after changing the menu's rows or colours: ROWS below is the menu as it
